@@ -2,7 +2,7 @@ const std = @import("std");
 
 /// Utility mixins for bit flags represented by a packed struct of `bool`s.
 pub fn BitFlagsImpl(comptime T: type) type {
-    const type_info = switch (@typeInfo(T)) {
+    const info = switch (@typeInfo(T)) {
         .@"struct" => |struct_info| switch (struct_info.layout) {
             .@"packed" => struct_info,
             else => @compileError(
@@ -18,7 +18,7 @@ pub fn BitFlagsImpl(comptime T: type) type {
         const Self = T;
 
         /// The backing integer for the specified packed struct type.
-        pub const BackingInt = type_info.backing_integer orelse @compileError(
+        pub const BackingInt = info.backing_integer orelse @compileError(
             "Backing integer required",
         );
 
@@ -53,11 +53,11 @@ pub fn BitFlagsImpl(comptime T: type) type {
             try writer.writeAll("{");
 
             var count: BackingInt = 0;
-            inline for (type_info.fields) |field| {
-                if (field.type == bool and @field(self, field.name)) {
+            inline for (info.field_names, info.field_types) |name, typ| {
+                if (typ == bool and @field(self, name)) {
                     if (count > 0) try writer.writeAll(" |");
                     try writer.writeAll(" ");
-                    try writer.writeAll(field.name);
+                    try writer.writeAll(name);
                     count += 1;
                 }
             }
