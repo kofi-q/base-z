@@ -24,25 +24,23 @@ pub fn build(b: *std.Build) void {
         .optimize = mode,
     });
 
+    _build.buildUtils(b);
+
     const autodoc_main = _build.autodocMain(b);
     b.addNamedLazyPath("autodoc/main.wasm", autodoc_main.getEmittedBin());
     b.addNamedLazyPath("autodoc/main.js", b.path("src/autodoc/main.js"));
     b.addNamedLazyPath("autodoc/main.css", b.path("src/autodoc/main.css"));
 
-    const docs_install = addDocs(
-        b,
-        b.addLibrary(.{
-            .name = "base-z",
-            .root_module = mod_base,
-        }),
-        .{
-            .dep_base = &dep_base_internal,
-            .html_logo = "base-z",
-            .install_dir = .prefix,
-            .install_subdir = "docs",
-            .repo_url = "https://github.com/kofi-q/base-z",
-        },
-    );
+    const docs_install = addDocs(b, b.addLibrary(.{
+        .name = "base-z",
+        .root_module = mod_base,
+    }), .{
+        .dep_base = &dep_base_internal,
+        .html_logo = "base-z",
+        .install_dir = .prefix,
+        .install_subdir = "docs",
+        .repo_url = "https://github.com/kofi-q/base-z",
+    });
     step_docs.dependOn(&docs_install.step);
 
     const lib_test = b.addTest(.{ .root_module = mod_base });
