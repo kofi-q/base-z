@@ -2,6 +2,8 @@ const std = @import("std");
 
 pub const steps = @import("_build/steps.zig");
 
+const Step = std.Build.Step;
+
 pub const DocsOpts = struct {
     dep_base: ?*std.Build.Dependency = null,
     html_head_extra: []const u8 = "",
@@ -13,9 +15,9 @@ pub const DocsOpts = struct {
 
 pub fn addDocs(
     b: *std.Build,
-    lib: *std.Build.Step.Compile,
+    lib: *Step.Compile,
     opts: DocsOpts,
-) *std.Build.Step.InstallDir {
+) *Step.InstallDir {
     const dep_base = opts.dep_base orelse b.dependency("base", .{
         .target = lib.root_module.resolved_target.?,
         .optimize = lib.root_module.optimize.?,
@@ -63,7 +65,7 @@ pub fn addDocs(
     return patch_install;
 }
 
-pub fn autodocMain(b: *std.Build) *std.Build.Step.Compile {
+pub fn autodocMain(b: *std.Build) *Step.Compile {
     const mod = b.createModule(.{
         .link_libc = false,
         .optimize = .ReleaseSmall,
@@ -89,20 +91,20 @@ pub fn autodocMain(b: *std.Build) *std.Build.Step.Compile {
     return exe;
 }
 
-pub fn addDirRemove(b: *std.Build, path: std.Build.LazyPath) *steps.DirRemove {
-    return steps.DirRemove.create(b, path);
+pub fn addDirRemove(b: *std.Build, cfg: steps.dir_remove.Cfg) *Step {
+    return steps.dir_remove.create(b, cfg);
 }
 
-pub fn addFileRemove(
-    b: *std.Build,
-    path: std.Build.LazyPath,
-) *steps.FileRemove {
-    return steps.FileRemove.create(b, path);
+pub fn addFileRemove(b: *std.Build, cfg: steps.file_remove.Cfg) *Step {
+    return steps.file_remove.create(b, cfg);
 }
 
-pub fn addPathsCopy(
-    b: *std.Build,
-    write_files: *std.Build.Step.WriteFile,
-) *steps.PathCopy {
-    return steps.PathCopy.create(b, write_files);
+pub fn addPathsCopy(b: *std.Build, cfg: steps.PathsCopy.Cfg) steps.PathsCopy {
+    return steps.PathsCopy.create(b, cfg);
+}
+
+pub fn buildUtils(b: *std.Build) void {
+    steps.dir_remove.build(b);
+    steps.file_remove.build(b);
+    steps.PathsCopy.build(b);
 }
