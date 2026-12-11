@@ -84,13 +84,13 @@ pub const File = struct {
                 .file = i,
                 .parent = parent_decl,
             });
-            const decl_index: Decl.Index = @enumFromInt(decls.items.len - 1);
+            const decl_index: Decl.Index = @fromBackingInt(@intCast(decls.items.len - 1));
             try i.get().node_decls.put(gpa, node, decl_index);
             return decl_index;
         }
 
         pub fn get(i: File.Index) *File {
-            return &files.values()[@intFromEnum(i)];
+            return &files.values()[@backingInt(i)];
         }
 
         pub fn get_ast(i: File.Index) *Ast {
@@ -98,7 +98,7 @@ pub const File = struct {
         }
 
         pub fn path(i: File.Index) []const u8 {
-            return files.keys()[@intFromEnum(i)];
+            return files.keys()[@backingInt(i)];
         }
 
         pub fn findRootDecl(file_index: File.Index) Decl.Index {
@@ -411,7 +411,7 @@ pub const File = struct {
                 });
 
                 if (files.getIndex(resolved_path)) |idx| return .{
-                    .alias = File.Index.findRootDecl(@enumFromInt(idx)),
+                    .alias = File.Index.findRootDecl(@fromBackingInt(@intCast(idx))),
                 };
 
                 log.debug("import target '{s}' did not resolve to any file", .{resolved_path});
@@ -475,7 +475,7 @@ pub fn add_file(file_name: []const u8, bytes: anytype) !File.Index {
     assert(ast.errors.len == 0);
 
     const gop = try files.getOrPut(gpa, file_name);
-    const file_index: File.Index = @enumFromInt(gop.index);
+    const file_index: File.Index = @fromBackingInt(@intCast(gop.index));
 
     if (gop.found_existing) return file_index;
 
@@ -522,7 +522,7 @@ fn parse(file_name: []const u8, source: anytype) Oom!Ast {
         else => @compileError("String expected"),
     };
 
-    var ast = try Ast.parse(gpa, adjusted_source, .zig);
+    var ast = try Ast.parse(gpa, adjusted_source, .{ .mode = .zig });
     if (ast.errors.len > 0) {
         defer ast.deinit(gpa);
 
@@ -543,7 +543,7 @@ fn parse(file_name: []const u8, source: anytype) Oom!Ast {
                 rendered_err.written(),
             });
         }
-        return Ast.parse(gpa, "", .zig);
+        return Ast.parse(gpa, "", .{ .mode = .zig });
     }
     return ast;
 }
@@ -1203,7 +1203,7 @@ pub fn isPrimitiveNonType(name: []const u8) bool {
 //
 //    // example test command:
 //    // zig test --dep input.zig -Mroot=src/Walk.zig -Minput.zig=/home/andy/dev/zig/lib/std/fs/File/zig
-//    var ast = try Ast.parse(gpa, @embedFile("input.zig"), .zig);
+//    var ast = try Ast.parse(gpa, @embedFile("input.zig"), .{ .mode = .zig });
 //    defer ast.deinit(gpa);
 //
 //    var w: Walk = .{

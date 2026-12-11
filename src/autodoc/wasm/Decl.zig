@@ -24,7 +24,7 @@ pub const Index = enum(u32) {
     _,
 
     pub fn get(i: Index) *Decl {
-        return &Walk.decls.items[@intFromEnum(i)];
+        return &Walk.decls.items[@backingInt(i)];
     }
 };
 
@@ -147,7 +147,7 @@ pub fn get_child(decl: *const Decl, name: []const u8) ?Decl.Index {
                     candidate.parent.get() == decl and
                     std.mem.eql(u8, candidate.extra_info().name, name))
                 {
-                    return @enumFromInt(i);
+                    return @fromBackingInt(@intCast(i));
                 }
             }
 
@@ -167,7 +167,7 @@ pub fn get_child(decl: *const Decl, name: []const u8) ?Decl.Index {
                     candidate.parent.get() == type_fn_decl and
                     std.mem.eql(u8, candidate.extra_info().name, name))
                 {
-                    return @enumFromInt(i);
+                    return @fromBackingInt(@intCast(i));
                 }
             }
 
