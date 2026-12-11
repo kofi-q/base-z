@@ -89,7 +89,7 @@ export fn query_exec(ignore_case: bool) [*]Decl.Index {
     query_exec_fallible(query, ignore_case) catch |err| switch (err) {
         error.OutOfMemory => @panic("OOM"),
     };
-    query_results.items[0] = @enumFromInt(query_results.items.len - 1);
+    query_results.items[0] = @fromBackingInt(@intCast(query_results.items.len - 1));
     return query_results.items.ptr;
 }
 
@@ -164,7 +164,7 @@ fn query_exec_fallible(query: []const u8, ignore_case: bool) !void {
         }
 
         if (query_results.items.len < max_matched_items or bypass_limit) {
-            try query_results.append(gpa, @enumFromInt(decl_index));
+            try query_results.append(gpa, @fromBackingInt(@intCast(decl_index)));
             try g.scores.append(gpa, .{
                 .points = points,
                 .segments = @intCast(count_scalar(g.full_path_search_text.items, '.')),
@@ -809,21 +809,20 @@ fn render_docs(
     };
 }
 
-const MarkdownWriter = *std.Io.Writer;
-const MarkdownRenderer = markdown.Renderer(MarkdownWriter, Decl.Index);
+const MarkdownRenderer = markdown.Renderer(Decl.Index);
 
 fn renderMarkdownNode(
     r: MarkdownRenderer,
     doc: markdown.Document,
     node: markdown.Document.Node.Index,
-    writer: MarkdownWriter,
+    writer: *std.Io.Writer,
 ) !void {
     const g = struct {
         var link_buffer: std.ArrayList(u8) = .empty;
     };
 
-    const data = doc.nodes.items(.data)[@intFromEnum(node)];
-    switch (doc.nodes.items(.tag)[@intFromEnum(node)]) {
+    const data = doc.nodes.items(.data)[@backingInt(node)];
+    switch (doc.nodes.items(.tag)[@backingInt(node)]) {
         .code_block => {
             const tag = doc.string(data.code_block.tag);
             if (tag.len > 0 and !std.mem.eql(u8, tag, "zig")) {
@@ -839,7 +838,7 @@ fn renderMarkdownNode(
             const snippet_ast = try std.zig.Ast.parse(
                 gpa,
                 doc.string(data.code_block.content),
-                .zig,
+                .{ .mode = .zig },
             );
 
             if (snippet_ast.errors.len > 0) {
@@ -862,7 +861,7 @@ fn renderMarkdownNode(
 
             try codeSnippetHtml(
                 snippet_ast,
-                @enumFromInt(0),
+                @fromBackingInt(@intCast(0)),
                 // file_index,
                 writer,
                 .{},
@@ -888,7 +887,7 @@ fn renderMarkdownNode(
             const match =
                 resolve_decl_path(r.context, search_path) orelse
                 resolve_decl_path(
-                    find_module_root(@enumFromInt(0)),
+                    find_module_root(@fromBackingInt(@intCast(0))),
                     search_path,
                 ) orelse {
                     if (std.mem.startsWith(u8, search_path, "std.") or
@@ -1006,7 +1005,7 @@ fn unpackInner(tar_bytes: []u8) !void {
                 if (std.mem.indexOfScalar(u8, file_name, '/')) |pkg_name_end| {
                     const pkg_name = file_name[0..pkg_name_end];
                     const gop = try Walk.modules.getOrPut(gpa, pkg_name);
-                    const file: Walk.File.Index = @enumFromInt(Walk.files.entries.len);
+                    const file: Walk.File.Index = @fromBackingInt(@intCast(Walk.files.entries.len));
 
                     if (!gop.found_existing or
                         std.mem.eql(u8, file_name[pkg_name_end..], "/root.zig") or
@@ -1034,7 +1033,7 @@ export fn module_name(index: u32) String {
 }
 
 export fn find_module_root(pkg: Walk.ModuleIndex) Decl.Index {
-    const root_file = Walk.modules.values()[@intFromEnum(pkg)];
+    const root_file = Walk.modules.values()[@backingInt(pkg)];
     const result = root_file.findRootDecl();
     assert(result != .none);
     return result;
@@ -1051,9 +1050,9 @@ export fn set_input_string(len: usize) [*]u8 {
 /// Looks up the root struct decl corresponding to a file by path.
 /// Uses `input_string`.
 export fn find_file_root() Decl.Index {
-    const file: Walk.File.Index = @enumFromInt(
+    const file: Walk.File.Index = @fromBackingInt(@intCast(
         Walk.files.getIndex(input_string.items) orelse return .none,
-    );
+    ));
     return file.findRootDecl();
 }
 
@@ -1071,7 +1070,7 @@ export fn find_decl() Decl.Index {
         g.match_fqn.clearRetainingCapacity();
         decl.fqn(&g.match_fqn) catch @panic("OOM");
         if (std.mem.eql(u8, g.match_fqn.items, input_string.items)) {
-            return @enumFromInt(decl_index);
+            return @fromBackingInt(@intCast(decl_index));
         }
     }
     return .none;
@@ -1160,7 +1159,7 @@ fn namespaceMembersInner(
         else => for (Walk.decls.items, 0..) |*decl, i| {
             if (decl.parent != parent_idx) continue;
 
-            const member_decl_idx: Decl.Index = @enumFromInt(i);
+            const member_decl_idx: Decl.Index = @fromBackingInt(@intCast(i));
             if (include_private or decl.is_pub()) {
                 out_members.append(gpa, member_decl_idx) catch {
                     @panic("OOM");

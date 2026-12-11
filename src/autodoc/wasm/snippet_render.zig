@@ -38,7 +38,7 @@ pub fn codeSnippetHtml(
     // root_node: Ast.Node.Index,
     options: RenderSourceOptions,
 ) !void {
-    const root_node: Ast.Node.Index = @enumFromInt(0);
+    const root_node: Ast.Node.Index = @fromBackingInt(@intCast(0));
     const file = file_index.get();
     // const ast = file.ast;
 
@@ -468,7 +468,7 @@ pub fn tmpFile(bytes: []u8) !Walk.File.Index {
     };
 
     assert(ast.errors.len == 0);
-    const file_index: Walk.File.Index = @enumFromInt(Walk.files.entries.len);
+    const file_index: Walk.File.Index = @fromBackingInt(@intCast(Walk.files.entries.len));
     // try files.put(gpa, file_name, .{ .ast = ast });
 
     var w: Walk = .{
